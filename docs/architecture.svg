@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1080" height="640" fill="#f8fafc"/>
+  <text x="540" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#0f172a">CloudWise — Architecture</text>
+
+  <!-- User -->
+  <rect x="40" y="250" width="160" height="90" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text x="120" y="288" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">User</text>
+  <text x="120" y="310" text-anchor="middle" font-size="12" fill="#475569">Browser (desktop / mobile)</text>
+
+  <!-- Vercel box -->
+  <rect x="250" y="100" width="560" height="400" rx="16" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="530" y="132" text-anchor="middle" font-size="16" font-weight="bold" fill="#1d4ed8">Vercel (PaaS) — Next.js app, one deployment</text>
+
+  <!-- Frontend -->
+  <rect x="280" y="160" width="230" height="150" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="395" y="188" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Frontend (React)</text>
+  <text x="395" y="212" text-anchor="middle" font-size="12" fill="#475569">Workload form + AI helper</text>
+  <text x="395" y="232" text-anchor="middle" font-size="12" fill="#475569">Recommendation + cost charts</text>
+  <text x="395" y="252" text-anchor="middle" font-size="12" fill="#475569">Elasticity simulator</text>
+  <text x="395" y="272" text-anchor="middle" font-size="12" fill="#475569">Saved scenarios + compare</text>
+  <text x="395" y="292" text-anchor="middle" font-size="12" fill="#475569">PDF report (jsPDF)</text>
+
+  <!-- API -->
+  <rect x="540" y="160" width="240" height="230" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="660" y="188" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Backend (serverless API routes)</text>
+  <text x="660" y="214" text-anchor="middle" font-size="12" fill="#475569">GET /api/health</text>
+  <text x="660" y="236" text-anchor="middle" font-size="12" fill="#475569">POST /api/estimate</text>
+  <text x="660" y="258" text-anchor="middle" font-size="12" fill="#475569">GET + POST /api/scenarios</text>
+  <text x="660" y="280" text-anchor="middle" font-size="12" fill="#475569">GET /api/scenarios/:id</text>
+  <text x="660" y="302" text-anchor="middle" font-size="12" fill="#475569">POST /api/parse-workload</text>
+  <text x="660" y="332" text-anchor="middle" font-size="12" fill="#1d4ed8">Stateless · config in lib/config.ts</text>
+  <text x="660" y="352" text-anchor="middle" font-size="12" fill="#1d4ed8">No secrets in code (env vars)</text>
+
+  <!-- Server pages -->
+  <rect x="280" y="350" width="230" height="110" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <text x="395" y="378" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Server-rendered pages</text>
+  <text x="395" y="402" text-anchor="middle" font-size="12" fill="#475569">/ · /how-we-decide</text>
+  <text x="395" y="422" text-anchor="middle" font-size="12" fill="#475569">/scenarios</text>
+  <text x="395" y="442" text-anchor="middle" font-size="12" fill="#475569">/scenario/:id (shareable link)</text>
+
+  <!-- Database -->
+  <rect x="870" y="180" width="170" height="150" rx="12" fill="#ecfdf5" stroke="#16a34a" stroke-width="2"/>
+  <text x="955" y="210" text-anchor="middle" font-size="14" font-weight="bold" fill="#166534">Neon Postgres</text>
+  <text x="955" y="232" text-anchor="middle" font-size="12" fill="#166534">Managed database</text>
+  <text x="955" y="256" text-anchor="middle" font-size="12" fill="#166534">table: scenarios</text>
+  <text x="955" y="278" text-anchor="middle" font-size="12" fill="#166534">id, name, workload,</text>
+  <text x="955" y="296" text-anchor="middle" font-size="12" fill="#166534">created_at</text>
+
+  <!-- AI API -->
+  <rect x="870" y="380" width="170" height="120" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="955" y="410" text-anchor="middle" font-size="14" font-weight="bold" fill="#9a3412">AI API (free)</text>
+  <text x="955" y="434" text-anchor="middle" font-size="12" fill="#9a3412">Groq or Hugging Face</text>
+  <text x="955" y="456" text-anchor="middle" font-size="12" fill="#9a3412">plain English → form</text>
+  <text x="955" y="478" text-anchor="middle" font-size="12" fill="#9a3412">optional bonus</text>
+
+  <!-- Arrows -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <line x1="200" y1="285" x2="248" y2="235" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="205" y="245" font-size="11" fill="#475569">HTTPS</text>
+
+  <line x1="510" y1="235" x2="538" y2="235" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="524" y="225" text-anchor="middle" font-size="10" fill="#475569">JSON</text>
+
+  <line x1="780" y1="250" x2="868" y2="250" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="824" y="240" text-anchor="middle" font-size="11" fill="#475569">SQL (TLS)</text>
+
+  <line x1="780" y1="410" x2="868" y2="430" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="824" y="405" text-anchor="middle" font-size="11" fill="#475569">HTTPS</text>
+
+  <text x="530" y="560" text-anchor="middle" font-size="12" fill="#475569">No object storage needed. App is stateless: all important data lives in Postgres. Secrets are environment variables only.</text>
+  <text x="530" y="580" text-anchor="middle" font-size="12" fill="#475569">Free tier: Vercel Hobby + Neon Free (or Supabase Free). No card entered, no paid plan.</text>
+  <text x="530" y="606" text-anchor="middle" font-size="11" fill="#94a3b8">CloudWise · Problem 2 · Cloud Hackathon 2026</text>
+</svg>
