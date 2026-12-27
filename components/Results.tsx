@@ -1,47 +1,36 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { totalFor, type BreakEvenSeriesPoint, type EstimateResult } from "@/lib/calculator";
-import { RESERVED_IAAS, SYSTEM } from "@/lib/config";
+  BookmarkPlus,
+  Check,
+  Compass,
+  Copy,
+  Download,
+  ExternalLink,
+  Sparkles,
+} from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { totalFor, type EstimateResult } from "@/lib/calculator";
+import { IAAS_VMS } from "@/lib/config";
 import { formatINR } from "@/lib/format";
 import { downloadReportPdf } from "@/lib/pdf";
+import BreakEvenSection from "./BreakEvenSection";
+import CostComparisonSection from "./CostComparisonSection";
+import ElasticitySimulator from "./ElasticitySimulator";
 
-interface Props {
+interface ResultsProps {
   result: EstimateResult;
   defaultSaveName?: string;
   scenarioId?: string;
 }
 
-const CLOUD_KEYS: Record<string, keyof BreakEvenSeriesPoint> = {
-  "On-demand IaaS": "onDemandIaaS",
-  "Reserved IaaS": "reservedIaaS",
-  PaaS: "paas",
-  SaaS: "saas",
-};
-
-function compactINR(value: number): string {
-  if (value >= 10000000) return `₹${(value / 10000000).toFixed(1)}Cr`;
-  if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
-  if (value >= 1000) return `₹${(value / 1000).toFixed(0)}k`;
-  return `₹${value}`;
-}
-
-export default function Results({ result, defaultSaveName = "", scenarioId }: Props) {
+export default function Results({
+  result,
+  defaultSaveName = "",
+  scenarioId,
+}: ResultsProps) {
   const [saveName, setSaveName] = useState(defaultSaveName);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -58,40 +47,15 @@ export default function Results({ result, defaultSaveName = "", scenarioId }: Pr
   }, [result, scenarioId]);
 
   const { costs, recommendation, elasticity, mixedPlan, breakEven, workload } = result;
+  const cheapestTotal = totalFor(costs.options, costs.cheapest);
+  const simulatedVm = IAAS_VMS[mixedPlan.vmSize];
 
-  const costChartData = useMemo(
-    () =>
-      costs.options.map((o) => ({
-        option: o.option.replace("On-demand IaaS", "On-demand").replace("Reserved IaaS", "Reserved"),
-        Compute: o.compute,
-        Storage: o.storage,
-        Transfer: o.transfer,
-      })),
-    [costs.options]
-  );
-
-  const elasticityData = useMemo(
-    () =>
-      elasticity.hourly.map((h) => ({
-        ...h,
-        label: `${h.hour}:00`,
-        fixed: elasticity.peakInstances,
-      })),
-    [elasticity]
-  );
-
-  const cheapestCloud = useMemo(() => {
-    const cloud = costs.options.filter((o) => o.option !== "On-premise");
-    return cloud.reduce((best, o) => (o.total < best.total ? o : best), cloud[0]);
-  }, [costs.options]);
-
-  const breakEvenKey = CLOUD_KEYS[cheapestCloud?.option ?? ""] ?? "onDemandIaaS";
-
-  const saveScenario = async () => {
+  const saveScenario = async (e: React.FormEvent) => {
+    e.preventDefault();
     setSaveError(null);
     const name = saveName.trim();
     if (!name) {
-      setSaveError("Give the scenario a name first.");
+      setSaveError("Enter a scenario title before saving.");
       return;
     }
     setSaving(true);
@@ -115,15 +79,14 @@ export default function Results({ result, defaultSaveName = "", scenarioId }: Pr
     }
   };
 
-  const shareUrl = savedId
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/scenario/${savedId}`
-    : "";
+  const sharePath = savedId ? `/scenario/${savedId}` : "";
 
   const copyLink = async () => {
+    if (!savedId || typeof window === "undefined") return;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
@@ -135,319 +98,252 @@ export default function Results({ result, defaultSaveName = "", scenarioId }: Pr
     try {
       await downloadReportPdf(result, saveName.trim() || defaultSaveName || "CloudWise scenario");
     } catch {
-      setPdfError("Could not create the PDF. Try again.");
+      setPdfError("Could not generate the PDF report. Please try again.");
     } finally {
       setPdfLoading(false);
     }
   };
 
   return (
-    <div>
-      <section className="card rec-card">
-        <div className="row-between">
-          <h2>Recommendation</h2>
-          <div className="row-gap">
-            <button type="button" className="btn btn-secondary" onClick={exportPdf} disabled={pdfLoading}>
-              {pdfLoading ? "Preparing PDF..." : "Export PDF report"}
-            </button>
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-8"
+    >
+      {/* 1. Sovereign Recommendation Hero Panel */}
+      <section aria-labelledby="recommendation-heading" className="plum-elevation rounded-3xl p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#71344F]/20 pb-5">
+          <div>
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#71344F]">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>CloudWise Advisory Verdict</span>
+            </div>
+            <h2 id="recommendation-heading" className="font-editorial mt-1 text-3xl font-medium text-[#20232A] sm:text-4xl">
+              Recommended Architecture
+            </h2>
           </div>
-        </div>
-        {pdfError && <p className="notice notice-error">{pdfError}</p>}
-        <div className="rec-pills">
-          <div className="rec-pill">
-            <span className="muted small">Service model</span>
-            <strong>{recommendation.serviceModel}</strong>
-          </div>
-          <div className="rec-pill">
-            <span className="muted small">Deployment model</span>
-            <strong style={{ textTransform: "capitalize" }}>{recommendation.deploymentModel}</strong>
-          </div>
-          <div className="rec-pill">
-            <span className="muted small">Cheapest option</span>
-            <strong>
-              {costs.cheapest} ({formatINR(totalFor(costs.options, costs.cheapest))}/month)
-            </strong>
-          </div>
-        </div>
-        <ul className="reason-list">
-          {recommendation.reasons.map((reason, i) => (
-            <li key={i}>{reason}</li>
-          ))}
-        </ul>
-        <p className="muted small">
-          Every rule is explained on the <Link href="/how-we-decide" className="link">How we decide</Link> page.
-        </p>
-      </section>
 
-      <section className="card">
-        <h2>Monthly cost comparison</h2>
-        <p className="muted small">
-          {SYSTEM.daysPerMonth}-day month = {SYSTEM.hoursPerMonth} hours. Storage and transfer are shown separately and
-          added to every option.
-        </p>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Option</th>
-                <th className="num">Compute</th>
-                <th className="num">Storage</th>
-                <th className="num">Data transfer</th>
-                <th className="num">Total / month</th>
-              </tr>
-            </thead>
-            <tbody>
-              {costs.options.map((o) => (
-                <tr key={o.option} className={o.option === costs.cheapest ? "row-best" : ""}>
-                  <td>
-                    <strong>{o.option}</strong>
-                    {o.option === costs.cheapest && <span className="badge">Cheapest</span>}
-                    {o.note && <div className="muted small">{o.note}</div>}
-                  </td>
-                  <td className="num">{formatINR(o.compute)}</td>
-                  <td className="num">{formatINR(o.storage)}</td>
-                  <td className="num">{formatINR(o.transfer)}</td>
-                  <td className="num">
-                    <strong>{formatINR(o.total)}</strong>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="chart-box">
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={costChartData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="option" tick={{ fontSize: 12 }} interval={0} />
-              <YAxis tickFormatter={(v) => compactINR(Number(v))} width={70} />
-              <Tooltip formatter={(value: any) => formatINR(Number(value))} />
-              <Legend />
-              <Bar dataKey="Compute" stackId="cost" fill="#2563eb" />
-              <Bar dataKey="Storage" stackId="cost" fill="#f59e0b" />
-              <Bar dataKey="Transfer" stackId="cost" fill="#10b981" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Elasticity simulator ({SYSTEM.hoursPerDay} hours)</h2>
-        <div className="stats">
-          <div className="stat">
-            <span className="muted small">Peak traffic</span>
-            <strong>{elasticity.peakRps} req/s</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">Peak instances needed</span>
-            <strong>{elasticity.peakInstances}</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">Over-provisioning waste</span>
-            <strong>{elasticity.overProvisioningWastePct}%</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">Money saved by scaling (per month)</span>
-            <strong>{formatINR(elasticity.moneySavedByScaling)}</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">SLA breach hours</span>
-            <strong>{elasticity.breachCount}</strong>
-          </div>
-        </div>
-        <p className="muted small">
-          The {SYSTEM.hoursPerDay}-hour curve repeats every day for the {SYSTEM.daysPerMonth}-day month. Fixed
-          provisioning means running <strong>{elasticity.peakInstances}</strong> IaaS VM instance(s) for all{" "}
-          {SYSTEM.hoursPerDay} hours to cover the peak. Blue bars show the instances needed each hour at{" "}
-          {SYSTEM.targetUtilisation * 100}% target utilisation. Red bars are SLA breach hours caused by the{" "}
-          {SYSTEM.scaleUpDelayHours}-hour scale-up delay.
-        </p>
-        <div className="chart-box">
-          <ResponsiveContainer width="100%" height={320}>
-            <ComposedChart data={elasticityData} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={1} />
-              <YAxis allowDecimals={false} width={35} />
-              <Tooltip
-                formatter={(value: any, name: any) => [value, String(name)]}
-                labelFormatter={(label) => `Hour ${label}`}
-              />
-              <Legend />
-              <Bar dataKey="required" name="Instances needed">
-                {elasticityData.map((entry) => (
-                  <Cell key={entry.hour} fill={entry.breach ? "#dc2626" : "#2563eb"} />
-                ))}
-              </Bar>
-              <Line
-                type="stepAfter"
-                dataKey="available"
-                name={`Available (with ${SYSTEM.scaleUpDelayHours}h delay)`}
-                stroke="#10b981"
-                strokeWidth={2}
-                dot={false}
-              />
-              <Line type="stepAfter" dataKey="fixed" name="Fixed provisioning for peak" stroke="#f59e0b" strokeWidth={2} strokeDasharray="6 4" dot={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-
-        <h3>SLA breach hours from the scale-up delay</h3>
-        {elasticity.breachHours.length === 0 ? (
-          <p className="notice notice-success">No SLA breach hours. The available instances cover every hour.</p>
-        ) : (
-          <ul className="breach-list">
-            {elasticity.hourly
-              .filter((h) => h.breach)
-              .map((h) => (
-                <li key={h.hour}>
-                  <strong>Hour {h.hour}:00</strong> — {h.rps} req/s needs {h.required} instance(s), only{" "}
-                  {h.available} available because the new instance starts serving in the next hour.
-                </li>
-              ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>Mixed plan: reserved base + on-demand peaks</h2>
-        <p className="muted small">
-          The cheapest mix is found automatically. Reserved instances are paid for all {SYSTEM.hoursPerMonth} hours
-          at {RESERVED_IAAS.discount * 100}% off, and on-demand instances cover hours above the reserved baseline.
-        </p>
-        <div className="stats">
-          <div className="stat">
-            <span className="muted small">Reserved baseline</span>
-            <strong>{mixedPlan.reservedInstances} VM(s)</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">Reserved cost</span>
-            <strong>{formatINR(mixedPlan.reservedMonthly)}</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">On-demand hours (per month)</span>
-            <strong>{mixedPlan.onDemandInstanceHours}</strong>
-          </div>
-          <div className="stat">
-            <span className="muted small">On-demand cost</span>
-            <strong>{formatINR(mixedPlan.onDemandMonthly)}</strong>
-          </div>
-          <div className="stat stat-best">
-            <span className="muted small">Mixed plan total / month</span>
-            <strong>{formatINR(mixedPlan.totalMonthly)}</strong>
-          </div>
-        </div>
-        <p className="small">
-          Saves <strong>{formatINR(Math.max(0, mixedPlan.savingVsOnDemand))}</strong> vs all on-demand (
-          {formatINR(mixedPlan.pureOnDemandMonthly)}) and{" "}
-          <strong>{formatINR(Math.max(0, mixedPlan.savingVsReserved))}</strong> vs all reserved (
-          {formatINR(mixedPlan.pureReservedMonthly)}).
-        </p>
-      </section>
-
-      <section className="card">
-        <h2>On-premise break-even</h2>
-        <p className="muted small">
-          On-premise costs {formatINR(breakEven.onPremiseOneTime)} one-time plus{" "}
-          {formatINR(breakEven.onPremiseMonthlyUpkeep)}/month for power, upkeep, storage and transfer. This chart compares
-          cumulative spend with <strong>{cheapestCloud?.option}</strong> (cheapest cloud option) over{" "}
-          {breakEven.months} months.
-        </p>
-        <div className="chart-box">
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={breakEven.series} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="month" tick={{ fontSize: 11 }} tickFormatter={(m) => `M${m}`} />
-              <YAxis tickFormatter={(v) => compactINR(Number(v))} width={65} />
-              <Tooltip
-                labelFormatter={(m) => `Month ${m}`}
-                formatter={(value: any, name: any) => [formatINR(Number(value)), String(name)]}
-              />
-              <Legend />
-              <Line type="monotone" dataKey="onPremise" name="On-premise (cumulative)" stroke="#dc2626" strokeWidth={3} dot={false} />
-              <Line
-                type="monotone"
-                dataKey={breakEvenKey}
-                name={`${cheapestCloud?.option ?? "Cloud"} (cumulative)`}
-                stroke="#2563eb"
-                strokeWidth={3}
-                dot={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Cloud option</th>
-                <th className="num">Monthly total</th>
-                <th>On-premise becomes cheaper in</th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakEven.points.map((p) => (
-                <tr key={p.option}>
-                  <td>{p.option}</td>
-                  <td className="num">{formatINR(p.monthlyTotal)}</td>
-                  <td>
-                    {p.breakEvenMonth ? (
-                      <strong>Month {p.breakEvenMonth}</strong>
-                    ) : (
-                      <span className="muted">Not within {breakEven.months} months</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Save this scenario</h2>
-        <p className="muted small">
-          Saved scenarios go to the cloud database and get their own shareable link. Open{" "}
-          <Link href="/scenarios" className="link">Saved scenarios</Link> to compare any two side by side.
-        </p>
-
-        {!scenarioId && !savedId && (
-          <div className="save-row">
-            <input
-              type="text"
-              placeholder="Scenario name, e.g. College ERP 800 users"
-              value={saveName}
-              maxLength={80}
-              onChange={(e) => setSaveName(e.target.value)}
-            />
-            <button type="button" className="btn btn-primary" onClick={saveScenario} disabled={saving}>
-              {saving ? "Saving..." : "Save scenario"}
-            </button>
-          </div>
-        )}
-        {saveError && <p className="notice notice-error">{saveError}</p>}
-        {savedId && (
-          <div className="share-box">
-            <span className="small">
-              <strong>Shareable link:</strong>{" "}
-              <a className="link" href={`/scenario/${savedId}`}>
-                /scenario/{savedId}
-              </a>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-full border border-[#B79A6C]/50 bg-[#F9F7F2] px-3 py-1.5 font-mono text-[11px] text-[#4E5861]">
+              VM Tier: <strong className="capitalize text-[#20232A]">{mixedPlan.vmSize}</strong> (₹
+              {simulatedVm.pricePerHour}/hr)
             </span>
-            <button type="button" className="btn btn-secondary" onClick={copyLink}>
-              {copied ? "Copied!" : "Copy full link"}
+            <button
+              type="button"
+              onClick={exportPdf}
+              disabled={pdfLoading}
+              className="inline-flex items-center gap-2 rounded-full border border-[#354D5C]/30 bg-[#F9F7F2] px-4 py-2 text-xs font-semibold text-[#20232A] transition-colors hover:border-[#71344F] hover:text-[#71344F] disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pdfLoading ? "Preparing PDF..." : "Export PDF Report"}</span>
             </button>
           </div>
+        </div>
+
+        {pdfError && (
+          <p role="alert" className="mt-4 rounded-xl border border-[#71344F]/40 bg-[#71344F]/10 px-4 py-2.5 text-xs text-[#54243B]">
+            {pdfError}
+          </p>
         )}
+
+        {/* Three Crown Metric Pillars */}
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-[#71344F]/40 bg-[#F9F7F2] p-5 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71344F]">
+              Service Model
+            </span>
+            <p className="font-editorial mt-2 text-4xl font-semibold text-[#71344F]">
+              {recommendation.serviceModel}
+            </p>
+            <p className="mt-1 text-xs text-[#4E5861]">
+              {recommendation.serviceModel === "IaaS"
+                ? "Infrastructure Control & Virtual Machines"
+                : recommendation.serviceModel === "PaaS"
+                  ? "Managed Platform & Application Runtime"
+                  : "Turnkey Software Subscription"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#B79A6C]/45 bg-[#F9F7F2] p-5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7A5F34]">
+              Deployment Model
+            </span>
+            <p className="font-editorial mt-2 text-4xl font-semibold capitalize text-[#20232A]">
+              {recommendation.deploymentModel}
+            </p>
+            <p className="mt-1 text-xs text-[#4E5861]">
+              {recommendation.deploymentModel === "hybrid"
+                ? "Campus data residency + cloud peak bursting"
+                : recommendation.deploymentModel === "private"
+                  ? "Dedicated on-campus residency"
+                  : "Multi-tenant public cloud infrastructure"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#354D5C]/25 bg-[#F9F7F2] p-5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#354D5C]">
+              Lowest Monthly Estimate
+            </span>
+            <p className="tabular-nums-mono mt-2 text-3xl font-semibold text-[#20232A]">
+              {formatINR(cheapestTotal)}
+              <span className="text-sm font-normal text-[#4E5861]"> /mo</span>
+            </p>
+            <p className="mt-1 text-xs text-[#4E5861]">
+              via <strong className="text-[#71344F]">{costs.cheapest}</strong>
+            </p>
+          </div>
+        </div>
+
+        {/* Architectural Reasoning */}
+        <div className="mt-6 rounded-2xl border border-[#B79A6C]/30 bg-[#F4F0E8]/75 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#4E5861]">
+              Decision Rationale
+            </h3>
+            <Link
+              href="/how-we-decide"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#71344F] underline decoration-[#71344F]/40 underline-offset-4 hover:text-[#54243B]"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Inspect full decision rules</span>
+            </Link>
+          </div>
+          <ul className="mt-3 space-y-2 text-sm text-[#20232A]">
+            {recommendation.reasons.map((reason, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rotate-45 bg-[#71344F]"
+                  aria-hidden="true"
+                />
+                <span>{reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      <section className="card">
-        <h2>Assumptions</h2>
-        <ul className="reason-list">
-          {result.assumptions.map((a, i) => (
-            <li key={i}>{a}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
+      {/* 2. Five-Option Cost Comparison */}
+      <CostComparisonSection options={costs.options} cheapest={costs.cheapest} />
+
+      {/* 3. 24-Hour Elasticity Simulator */}
+      <ElasticitySimulator elasticity={elasticity} vmSize={mixedPlan.vmSize} />
+
+      {/* 4. Mixed Plan & Break-Even Analysis */}
+      <BreakEvenSection mixedPlan={mixedPlan} breakEven={breakEven} options={costs.options} />
+
+      {/* 5. Persist Scenario & Model Assumptions */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="save-scenario-heading"
+          className="marble-card rounded-3xl p-5 sm:p-7 lg:col-span-6"
+        >
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7A5F34]">
+            Archival Persistence
+          </span>
+          <h2 id="save-scenario-heading" className="font-editorial mt-1 text-3xl font-medium text-[#20232A]">
+            Save &amp; Share Scenario
+          </h2>
+          <p className="mt-2 text-sm text-[#4E5861]">
+            Store this workload via <code className="font-mono text-[#71344F]">POST /api/scenarios</code>{" "}
+            to generate a shareable link and compare it side-by-side on the{" "}
+            <Link href="/scenarios" className="font-semibold text-[#71344F] underline underline-offset-4">
+              Scenarios
+            </Link>{" "}
+            page.
+          </p>
+
+          {!scenarioId && !savedId && (
+            <form onSubmit={saveScenario} className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <label htmlFor="scenario-name-input" className="visually-hidden">
+                Scenario name
+              </label>
+              <input
+                id="scenario-name-input"
+                type="text"
+                placeholder="e.g. College ERP 800 students"
+                value={saveName}
+                maxLength={80}
+                onChange={(e) => setSaveName(e.target.value)}
+                className="flex-1 rounded-full border border-[#354D5C]/25 bg-white px-4 py-2.5 text-sm text-[#20232A] placeholder:text-[#66727B]"
+              />
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#71344F] px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#F9F7F2] transition-colors hover:bg-[#54243B] disabled:opacity-60"
+              >
+                <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
+                <span>{saving ? "Saving..." : "Save Scenario"}</span>
+              </button>
+            </form>
+          )}
+
+          {saveError && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-[#71344F]/40 bg-[#71344F]/10 px-3.5 py-2 text-xs font-medium text-[#54243B]"
+            >
+              {saveError}
+            </p>
+          )}
+
+          {savedId && (
+            <div className="olympus-sky-panel mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <div className="min-w-0">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#354D5C]">
+                  Shareable Scenario Link
+                </span>
+                <Link
+                  href={sharePath}
+                  className="mt-0.5 inline-flex items-center gap-1.5 break-all font-mono text-xs font-medium text-[#71344F] underline underline-offset-4"
+                >
+                  <span>{sharePath}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={copyLink}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#354D5C]/30 bg-[#F9F7F2] px-4 py-2 text-xs font-semibold text-[#20232A] transition-colors hover:border-[#71344F] hover:text-[#71344F]"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#354D5C]" aria-hidden="true" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Copy Link</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="assumptions-heading"
+          className="marble-card rounded-3xl p-5 sm:p-7 lg:col-span-6"
+        >
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7A5F34]">
+            Model Parameters
+          </span>
+          <h2 id="assumptions-heading" className="font-editorial mt-1 text-3xl font-medium text-[#20232A]">
+            Simulation Assumptions
+          </h2>
+          <ul className="mt-4 space-y-2 text-xs leading-relaxed text-[#4E5861] sm:text-sm">
+            {result.assumptions.map((a, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span className="font-mono text-[11px] font-medium text-[#7A5F34]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>{a}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </motion.div>
   );
 }
